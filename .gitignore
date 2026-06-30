@@ -1,0 +1,45 @@
+# Entorno virtual Python
+.venv/
+venv/
+env/
+
+# Bytecode compilado
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Cache de pytest
+.pytest_cache/
+
+# Carpetas de ejecución (datos locales)
+logs/
+evidencias/
+salida/
+
+# Excepciones: conservar estructura de carpetas
+!logs/.gitkeep
+!evidencias/.gitkeep
+!salida/.gitkeep
+
+# Archivos de imagen de anclaje (binarios grandes)
+*.PNG
+*.png
+*.jpg
+
+# Archivos sensibles / configuración local
+*.env
+.env.*
+
+# Codex config (opcional, puede incluirse)
+# .codex/
+
+# SHA256 / verificación local
+SHA256SUMS.txt
+BUILD_VERIFICATION.txt
+
+# Resultados de ejecución
+salida/**/resultado.csv
+logs/**/*.jsonl
+logs/**/*.txt
+entrada/*.csv

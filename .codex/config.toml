@@ -1,0 +1,39 @@
+check_for_update_on_startup = false
+model = "gpt-5.4-mini"
+profile = "rpa_audit"
+web_search = "cached"
+
+[history]
+persistence = "save-all"
+max_bytes = 104857600
+
+[tui]
+# Evita pantalla alternativa y mejora scrollback/copia en PowerShell/Windows Terminal.
+alternate_screen = "never"
+
+# Hace más copiable la salida del TUI.
+raw_output_mode = true
+
+# Reduce ruido visual en sesiones largas.
+animations = false
+show_tooltips = false
+
+# Endurecimiento de workspace-write.
+# Codex puede escribir en el workspace, pero no se le habilita red saliente desde ese sandbox.
+[sandbox_workspace_write]
+network_access = false
+
+[profiles.rpa_audit]
+approval_policy = "on-request"
+sandbox_mode = "read-only"
+web_search = "cached"
+
+[profiles.rpa_dev]
+approval_policy = "untrusted"
+sandbox_mode = "workspace-write"
+web_search = "cached"
+
+[profiles.rpa_review]
+approval_policy = "on-request"
+sandbox_mode = "read-only"
+web_search = "cached"

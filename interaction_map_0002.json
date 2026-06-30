@@ -1,0 +1,11 @@
+{
+  "version": "0002",
+  "coordinate_space": {
+    "name": "erp_viewport",
+    "origin": "top_left",
+    "unit": "px",
+    "anchor_required": true
+  },
+  "targets": {},
+  "actions": []
+}

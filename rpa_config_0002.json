@@ -1,0 +1,32 @@
+{
+  "version": "0002",
+  "project_root": ".",
+  "mode": "simulate",
+  "enabled_modes": [
+    "validate",
+    "simulate"
+  ],
+  "csv": {
+    "path": "entrada/actualizar-art-pro.csv",
+    "delimiter": ";",
+    "encoding": "utf-8-sig",
+    "columns": {
+      "codigo": "Codigo",
+      "art_pro": "Art.Pro.",
+      "descripcion": "Descripcion"
+    }
+  },
+  "paths": {
+    "logs": "logs",
+    "output": "salida",
+    "evidence": "evidencias",
+    "assets": "assets"
+  },
+  "interaction_map": "interaction_map_0002.json",
+  "safety": {
+    "allow_mouse_actions": false,
+    "allow_keyboard_actions": false,
+    "production_armed": false,
+    "minimum_state_confidence": 0.9
+  }
+}

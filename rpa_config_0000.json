@@ -1,0 +1,212 @@
+{
+  "version": "0000",
+  "project_root": "C:\\PreciosERP\\rpa_art_pro",
+  "input_csv": "C:\\PreciosERP\\rpa_art_pro\\entrada\\actualizar-art-pro.csv",
+  "output_root": "C:\\PreciosERP\\rpa_art_pro",
+  "mode": "simulacion",
+  "input_method": "clipboard",
+  "safe_bootstrap_only": true,
+  "allow_mouse_actions": false,
+  "production_armed": false,
+  "failsafe_mouse_corner": true,
+  "min_state_confidence": 0.9,
+  "max_retries_per_row": 0,
+  "skip_if_artpro_already_matches": true,
+  "csv": {
+    "delimiter": ";",
+    "encoding": "utf-8-sig",
+    "required_columns": [
+      "Codigo",
+      "Art.Pro."
+    ],
+    "optional_columns": [
+      "Descripcion"
+    ]
+  },
+  "folders": {
+    "entrada": "C:\\PreciosERP\\rpa_art_pro\\entrada",
+    "salida": "C:\\PreciosERP\\rpa_art_pro\\salida",
+    "evidencias": "C:\\PreciosERP\\rpa_art_pro\\evidencias",
+    "logs": "C:\\PreciosERP\\rpa_art_pro\\logs",
+    "docs": "C:\\PreciosERP\\rpa_art_pro\\docs",
+    "tests": "C:\\PreciosERP\\rpa_art_pro\\tests"
+  },
+  "window": {
+    "title_contains": "X2GO",
+    "activate_before_actions": true,
+    "require_visible_for_simulation": false,
+    "require_visible_for_semiautomatico": true,
+    "require_visible_for_produccion": true
+  },
+  "ocr": {
+    "enabled": true,
+    "tesseract_cmd": "C:\\Program Files\\Tesseract-OCR\\tesseract.exe",
+    "lang": "eng",
+    "scale": 2,
+    "psm_block": 6,
+    "save_ocr_text": true
+  },
+  "timing": {
+    "pyautogui_pause": 0.05,
+    "poll_interval": 0.3,
+    "settle_short": 0.4,
+    "timeout_short": 3.0,
+    "timeout_normal": 6.0,
+    "x2go_black_threshold": 0.93,
+    "black_mean_threshold": 20
+  },
+  "regions": {
+    "x2go_active_region": [
+      0,
+      0,
+      1650,
+      900
+    ],
+    "menu_tree_region": [
+      0,
+      78,
+      360,
+      430
+    ],
+    "grid_header_region": [
+      40,
+      145,
+      1640,
+      220
+    ],
+    "filter_window_region": [
+      98,
+      39,
+      934,
+      652
+    ],
+    "dialog_code_region": [
+      346,
+      227,
+      681,
+      466
+    ],
+    "confirm_dialog_region": [
+      350,
+      250,
+      686,
+      452
+    ],
+    "grid_first_row_region": [
+      40,
+      130,
+      1015,
+      160
+    ],
+    "detail_identity_region": [
+      250,
+      120,
+      590,
+      260
+    ],
+    "bottom_status_region": [
+      430,
+      675,
+      690,
+      710
+    ]
+  },
+  "states": [
+    {
+      "id": "S0_MENU_ARBOL_PRINCIPAL",
+      "description": "Menú árbol principal del ERP antes de abrir Edita Mercadería.",
+      "regions": [
+        "menu_tree_region"
+      ],
+      "keywords_any": [
+        "EDITA",
+        "MERCADERIA",
+        "SUPERVISOR"
+      ],
+      "keywords_all": []
+    },
+    {
+      "id": "S1_GRILLA_EDITA_MERCADERIA",
+      "description": "Pantalla Edita Mercadería / Grilla visible.",
+      "regions": [
+        "grid_header_region",
+        "grid_first_row_region"
+      ],
+      "keywords_any": [
+        "CODIGO",
+        "DESCRIPCION",
+        "ART",
+        "PRO"
+      ],
+      "keywords_all": [
+        "CODIGO"
+      ]
+    },
+    {
+      "id": "S2_VENTANA_FILTROS",
+      "description": "Ventana de filtros abierta.",
+      "regions": [
+        "filter_window_region"
+      ],
+      "keywords_any": [
+        "FILTRO",
+        "ACEPTAR",
+        "CANCELAR",
+        "DESDE",
+        "HASTA"
+      ],
+      "keywords_all": []
+    },
+    {
+      "id": "S3_DIALOGO_DEFINICION_CAMPO_COD",
+      "description": "Diálogo de definición del valor del campo Código.",
+      "regions": [
+        "dialog_code_region"
+      ],
+      "keywords_any": [
+        "DEFINICION",
+        "CAMPO",
+        "DESDE",
+        "HASTA",
+        "COD"
+      ],
+      "keywords_all": []
+    },
+    {
+      "id": "S4_DIALOGO_CONFIRMACION",
+      "description": "Diálogo de confirmación antes o después de consulta/guardado.",
+      "regions": [
+        "confirm_dialog_region"
+      ],
+      "keywords_any": [
+        "CONFIRMA",
+        "SI",
+        "NO",
+        "ACEPTAR"
+      ],
+      "keywords_all": []
+    },
+    {
+      "id": "S7_DETALLE_MODIFICACION",
+      "description": "Ficha de detalle en modificación.",
+      "regions": [
+        "detail_identity_region"
+      ],
+      "keywords_any": [
+        "ART",
+        "PRO",
+        "CODIGO",
+        "DESCRIPCION",
+        "MODIFIC"
+      ],
+      "keywords_all": []
+    }
+  ],
+  "approved_transitions": [],
+  "clicks": {
+    "__disabled_in_0000__": [
+      0,
+      0
+    ]
+  }
+}
