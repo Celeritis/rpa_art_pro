@@ -1,0 +1,51 @@
+{
+  "ventana_id": "ventana1_00",
+  "version": "00",
+  "x2go_window": {
+    "title_prefix": "X2GO-xmenu-"
+  },
+  "erp_window": {
+    "text_anchor": "MARTINEZ DULOC ANDREA KARINA",
+    "image_anchor": "assets/anclaje_azul.PNG",
+    "image_anchor_confidence": 0.80,
+    "maximize_button_offset_x": 60,
+    "maximize_button_offset_y": 0
+  },
+  "menu": {
+    "tree_root": "Menu Op.206-PABLO GOMEZ LOPEZ",
+    "target_path": [],
+    "expand_click_offset_x": 10,
+    "expand_click_offset_y": 0
+  },
+  "data_entry": {
+    "fields": [],
+    "confirm_key": "Tab",
+    "save_key": "Enter"
+  },
+  "mouse": {
+    "clicks": 1,
+    "double_click_interval": 0.25,
+    "move_duration": 0.3
+  },
+  "timing": {
+    "delay_between_actions": 2.0,
+    "after_maximize_delay": 1.5,
+    "after_restore_delay": 2.0,
+    "after_click_delay": 2.0,
+    "after_type_delay": 2.0
+  },
+  "ocr": {
+    "lang": "spa",
+    "psm": 7,
+    "region_height_ratio": 0.08
+  },
+  "db_validation": {
+    "enabled": false,
+    "connection_string": "",
+    "query_template": ""
+  },
+  "calibration": {
+    "last_calibrated": null,
+    "calibrated_by": null
+  }
+}
