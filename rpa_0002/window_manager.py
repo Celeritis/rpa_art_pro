@@ -180,8 +180,8 @@ class WindowManager:
             True si el doble clic fue enviado sin errores; False en caso de excepción.
         """
         try:
-            cx: int = self._x2go_win.left + self._x2go_win.width // 2
-            cy: int = self._x2go_win.top + 15
+            cx: int = int(self._x2go_win.left + self._x2go_win.width // 2)
+            cy: int = int(self._x2go_win.top + 15)
 
             time.sleep(self._delay_between_actions)
             pyautogui.doubleClick(cx, cy, interval=self._double_click_interval)
@@ -319,14 +319,14 @@ class WindowManager:
                 )
                 return True
 
-            centro_anclaje_x: int = (
+            centro_anclaje_x: int = int(
                 self._anchor_pos.left + self._anchor_pos.width // 2
             )
-            centro_anclaje_y: int = (
+            centro_anclaje_y: int = int(
                 self._anchor_pos.top + self._anchor_pos.height // 2
             )
-            titulo_x: int = centro_anclaje_x + self._title_offset_x_from_anchor
-            titulo_y: int = centro_anclaje_y
+            titulo_x: int = int(centro_anclaje_x + self._title_offset_x_from_anchor)
+            titulo_y: int = int(centro_anclaje_y)
 
             time.sleep(self._delay_between_actions)
             pyautogui.doubleClick(titulo_x, titulo_y, interval=self._double_click_interval)
