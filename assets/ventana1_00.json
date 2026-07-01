@@ -9,7 +9,8 @@
     "image_anchor": "assets/anclaje_azul.PNG",
     "image_anchor_confidence": 0.80,
     "maximize_button_offset_x": 60,
-    "maximize_button_offset_y": 0
+    "maximize_button_offset_y": 0,
+    "title_offset_x_from_anchor": 300
   },
   "menu": {
     "tree_root": "Menu Op.206-PABLO GOMEZ LOPEZ",

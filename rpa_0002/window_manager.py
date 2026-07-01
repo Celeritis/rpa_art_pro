@@ -57,6 +57,7 @@ class WindowManager:
         self._image_anchor_confidence: float = erp["image_anchor_confidence"]
         self._maximize_button_offset_x: int = erp["maximize_button_offset_x"]
         self._maximize_button_offset_y: int = erp["maximize_button_offset_y"]
+        self._title_offset_x_from_anchor: int = erp["title_offset_x_from_anchor"]
 
         mouse = cfg["mouse"]
         self._double_click_interval: float = mouse["double_click_interval"]
@@ -205,13 +206,16 @@ class WindowManager:
         """Fase 3 — Detecta el ERP legacy con doble anclaje: OCR + template matching.
 
         Captura la región superior de la pantalla y aplica OCR para buscar el texto
-        de anclaje. Simultáneamente intenta localizar la imagen de anclaje.
+        de anclaje. Luego intenta localizar la imagen de anclaje con un delay previo
+        para dar tiempo a que la ventana interior reposicione tras la maximización de
+        X2Go. Si el primer intento falla, espera after_maximize_delay y lo reintenta
+        una vez más.
 
         Política de resultado:
-            · Ambos confirman  → ERP_DOBLE_ANCLAJE_OK   → True
-            · Solo texto       → ERP_ANCLAJE_PARCIAL_TEXTO → True (advertencia)
+            · Ambos confirman  → ERP_DOBLE_ANCLAJE_OK      → True
+            · Solo texto       → ERP_ANCLAJE_PARCIAL_TEXTO  → True (advertencia)
             · Solo imagen      → ERP_ANCLAJE_PARCIAL_IMAGEN → True (advertencia)
-            · Ninguno          → ERROR_ERP_NO_DETECTADO  → False
+            · Ninguno          → ERROR_ERP_NO_DETECTADO     → False
 
         Returns:
             True si al menos un anclaje confirma; False si ninguno lo hace.
@@ -227,12 +231,29 @@ class WindowManager:
             )
             texto_encontrado: bool = self._text_anchor.upper() in texto.upper()
 
+            # Delay para que la ventana interior reposicione tras maximizar X2Go.
+            time.sleep(self._after_maximize_delay)
             try:
                 resultado_anclaje = pyautogui.locateOnScreen(
                     self._image_anchor, confidence=self._image_anchor_confidence
                 )
             except Exception:
                 resultado_anclaje = None
+
+            # Segundo intento si el primero no encontró la imagen.
+            if resultado_anclaje is None:
+                self._logger.event(
+                    "TEMPLATE_MATCHING_REINTENTO",
+                    "Primer intento de template matching falló; reintentando tras delay.",
+                    {"image_anchor": self._image_anchor},
+                )
+                time.sleep(self._after_maximize_delay)
+                try:
+                    resultado_anclaje = pyautogui.locateOnScreen(
+                        self._image_anchor, confidence=self._image_anchor_confidence
+                    )
+                except Exception:
+                    resultado_anclaje = None
 
             self._anchor_pos = resultado_anclaje
             imagen_encontrada: bool = resultado_anclaje is not None
@@ -280,14 +301,15 @@ class WindowManager:
             return False
 
     def _fase4_maximizar_erp(self) -> bool:
-        """Fase 4 — Maximiza el ERP legacy haciendo clic en su botón maximizar.
+        """Fase 4 — Maximiza el ERP legacy con doble clic en el título de su ventana.
 
-        Calcula la posición del botón a partir del centro del anclaje de imagen
-        más los offsets configurados. Si no hay posición de anclaje (llegamos
-        solo por OCR), loguea advertencia y retorna True sin hacer clic.
+        El título de la ventana interior está en la misma línea Y que el círculo azul
+        de anclaje, desplazado title_offset_x_from_anchor píxeles a la derecha del
+        centro del anclaje. Si no hay posición de anclaje (llegamos solo por OCR),
+        loguea advertencia y retorna True sin hacer clic.
 
         Returns:
-            True si se envió el clic o si no había coordenadas de anclaje; False en excepción.
+            True si se envió el doble clic o si no había coordenadas de anclaje; False en excepción.
         """
         try:
             if self._anchor_pos is None:
@@ -303,17 +325,17 @@ class WindowManager:
             centro_anclaje_y: int = (
                 self._anchor_pos.top + self._anchor_pos.height // 2
             )
-            boton_x: int = centro_anclaje_x + self._maximize_button_offset_x
-            boton_y: int = centro_anclaje_y + self._maximize_button_offset_y
+            titulo_x: int = centro_anclaje_x + self._title_offset_x_from_anchor
+            titulo_y: int = centro_anclaje_y
 
             time.sleep(self._delay_between_actions)
-            pyautogui.click(boton_x, boton_y)
-            time.sleep(self._after_maximize_delay)
+            pyautogui.doubleClick(titulo_x, titulo_y, interval=self._double_click_interval)
+            time.sleep(self._delay_between_actions)
 
             self._logger.event(
                 "ERP_MAXIMIZADO",
-                "Clic enviado en el botón maximizar del ERP.",
-                {"boton_x": boton_x, "boton_y": boton_y},
+                "Doble clic enviado en el título de la ventana ERP para maximizar.",
+                {"titulo_x": titulo_x, "titulo_y": titulo_y},
             )
             return True
 
