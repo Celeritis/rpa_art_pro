@@ -1,3 +1,7 @@
+> **ARCHIVADO — 2026-07-02.** Este documento ya no tiene vigencia normativa.
+> Su contenido fue absorbido por `AGENTS.md` → "Convención de chats y bitácora".
+> Se conserva únicamente como referencia histórica de diseño.
+
 # PLAN DE TRABAJO — Configurar proyecto en GitHub
 
 ## Objetivo

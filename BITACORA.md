@@ -81,7 +81,7 @@ Pendiente:
   (tarea de Git, fuera del alcance de este chat de documentación).
 
 Commit/rama: (pendiente — se agregará al hacer el commit de estos `.md`)
-
+Commit/rama:  fae5a69 — docs: armonizar AGENTS/CLAUDE/RESUMEN/BITACORA y archivar PLAN_TRABAJO.md en docs/
 ---
 
 ## 2026-07-02 HH:MM:SS — [DOCS] 01 AGENTS.md / CLAUDE.md / RESUMEN.md / BITACORA.md
@@ -138,7 +138,7 @@ Pendiente:
 - Ver entrada `[DOCS] 02` para el detalle actualizado de pendientes técnicos y
   de gobernanza documental.
 
-Commit/rama: (pendiente — se agregará al hacer el commit de estos `.md`)
+Commit/rama:  fae5a69 — docs: armonizar AGENTS/CLAUDE/RESUMEN/BITACORA y archivar PLAN_TRABAJO.md en docs/
 
 ---
 
