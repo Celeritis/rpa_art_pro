@@ -1,5 +1,10 @@
 # RESUMEN TÉCNICO — rpa_art_pro
 
+> Este archivo describe el estado técnico real del proyecto. Las reglas de trabajo,
+> permisos de Claude Code, versionado, convención de chats y criterios de aceptación
+> están en `AGENTS.md`. El historial de sesiones que produjo cada cambio está en
+> `BITACORA.md`.
+
 ## Qué hace el agente
 
 `rpa_art_pro` es un agente RPA (Robotic Process Automation) que automatiza la
@@ -13,7 +18,10 @@ El agente opera sobre pantallas reales de Windows usando:
 - **pyautogui** — control de mouse y teclado
 - **Pillow + OpenCV** — captura y procesamiento de imágenes
 - **pytesseract** — OCR sobre regiones específicas de la pantalla
-- **pygetwindow** — detección de ventanas activas
+- **pygetwindow** — detección de ventanas nativas de Windows (no aplica a la ventana
+  X2Go/ERP en sí, que es una ventana X11 renderizada dentro de X2Go y no un objeto de
+  ventana nativo; su detección se resuelve por template matching, no por
+  `pygetwindow` — ver módulo `window_manager.py` más abajo)
 
 La ejecución real está pensada exclusivamente para Windows con el cliente X2Go
 abierto y el ERP visible en pantalla.
@@ -24,6 +32,9 @@ abierto y el ERP visible en pantalla.
 
 El proyecto sigue un esquema de versiones incrementales con sufijo numérico
 (`0000`, `0001`, `0002`). Cada versión es aditiva y no destruye las anteriores.
+Ver `AGENTS.md` → "Política de versionado" para la regla general (sufijo de 4
+dígitos para archivos sueltos, carpeta con el mismo sufijo cuando la versión es
+modular, sufijo de 2 dígitos para assets de calibración).
 
 ### Versión 0000 — base de observación
 
@@ -48,14 +59,52 @@ El proyecto sigue un esquema de versiones incrementales con sufijo numérico
 - Los modos `semiautomatico` y `produccion` siguen bloqueados hasta que las
   transiciones sean homologadas.
 
-### Versión 0002 — base segura modular (paquete `rpa_0002/`)
+### Versión 0002 — base segura modular (paquete `rpa_0002\`)
 
-`actualizar_art_pro_rpa_0002.py` + paquete `rpa_0002/`
+`actualizar_art_pro_rpa_0002.py` + paquete `rpa_0002\`
+
+El paquete `rpa_0002\` contiene dos capas que coexisten y se describen por
+separado, porque tienen alcances y niveles de riesgo distintos:
+
+**Capa de infraestructura** (base original de la versión 0002 — `models.py` a
+`runner.py`):
 
 - Refactorización completa en módulos con responsabilidades separadas.
-- **No captura pantalla, no mueve el mouse, no presiona teclas.**
+- Esta capa, por sí sola, **no captura pantalla, no mueve el mouse, no presiona
+  teclas.**
 - Sirve como base de validación, integración continua y construcción incremental.
-- Modos permitidos: `validate` y `simulate` únicamente.
+- Los modos `validate` y `simulate`, ejecutados vía `runner.py`, operan
+  exclusivamente sobre esta capa.
+
+**Capa funcional M0–M5** (incorporada dentro del mismo paquete, en construcción
+activa — `config_manager.py` a `db_validator.py`):
+
+- Módulos con responsabilidad operativa real: detección de ventana, navegación de
+  menú, lectura de pantalla por OCR, entrada de datos, validación contra base de
+  datos. Ver "Estructura del paquete" y "Módulos funcionales M0–M5" más abajo.
+- A diferencia de la capa de infraestructura, estos módulos sí están diseñados
+  para realizar operaciones reales de percepción visual (captura de pantalla y
+  template matching) sobre la ventana X2Go/ERP, en la medida en que cada uno se
+  va implementando.
+- **Estado de integración (actual):** `window_manager.py` (M1) ya ejecuta
+  detección real de la ventana X2Go por template matching, con un score de
+  confianza real — pero **todavía no está conectado** al pipeline de
+  `perception.py` / `runner.py`, que sigue devolviendo el placeholder
+  `S_BASELINE_PERCEPTION_NOT_IMPLEMENTED` con confianza 0. Mientras esa
+  integración no se complete, la afirmación "no captura pantalla" de la capa de
+  infraestructura sigue siendo válida solo para el flujo `validate`/`simulate`
+  que pasa por `runner.py` — no para `window_manager.py` ejecutado de forma
+  aislada durante su propio desarrollo y calibración.
+- El doble click de maximización de la ventana interior del ERP, dentro de
+  `window_manager.py`, está **pendiente de resolución** (ver `BITACORA.md`).
+- **Riesgo abierto a resolver antes de integrar M1 al `runner.py`:** definir
+  explícitamente cómo se aplican los invariantes de seguridad
+  (`allow_mouse_actions`, `allow_keyboard_actions`, umbral de confianza 0.90,
+  política de modos) a los módulos M0–M5 una vez conectados al flujo principal.
+  Hoy esa gobernanza está implementada únicamente para la capa de
+  infraestructura (`safety.py`); los módulos M0–M5 aún no están sujetos a ella
+  de forma automática porque todavía no forman parte del pipeline que
+  `runner.py` orquesta.
 
 ---
 
@@ -64,18 +113,24 @@ El proyecto sigue un esquema de versiones incrementales con sufijo numérico
 ```
 rpa_0002/
 ├── __init__.py
-├── models.py          # Tipos de datos: Mode, ExitCode, CsvRecord, InteractionAction, ProjectPaths
-├── config.py          # Carga y validación estricta del JSON de configuración
-├── paths.py           # Resolución de rutas dentro de la raíz del proyecto
-├── safety.py          # Política de modos permitidos y adaptadores bloqueados/noop
-├── interaction_map.py # Carga y validación del mapa declarativo de interacciones
-├── input_csv.py       # Lectura y normalización del CSV de entrada
-├── perception.py      # Adaptador de percepción (baseline: sin captura GUI en 0002)
-├── audit.py           # Logger de auditoría: events.jsonl + resultado.csv por ejecución
-└── runner.py          # Orquestador principal del flujo
+├── models.py           # Tipos de datos: Mode, ExitCode, CsvRecord, InteractionAction, ProjectPaths
+├── config.py           # Carga y validación estricta del JSON de configuración
+├── paths.py            # Resolución de rutas dentro de la raíz del proyecto
+├── safety.py           # Política de modos permitidos y adaptadores bloqueados/noop
+├── interaction_map.py  # Carga y validación del mapa declarativo de interacciones
+├── input_csv.py        # Lectura y normalización del CSV de entrada
+├── perception.py       # Adaptador de percepción (placeholder: aún sin conectar a M1)
+├── audit.py            # Logger de auditoría: events.jsonl + resultado.csv por ejecución
+├── runner.py           # Orquestador principal del flujo (capa de infraestructura)
+├── config_manager.py   # M0 — carga y valida assets/ventana1_00.json
+├── window_manager.py   # M1 — detección y maximización real de la ventana X2Go/ERP
+├── menu_navigator.py   # M2 — navegación del árbol de menú del ERP
+├── screen_reader.py    # M3 — OCR y detección de campos sobre el viewport del ERP
+├── data_entry.py       # M4 — escritura de datos leídos del CSV de entrada
+└── db_validator.py     # M5 — validación de lo escrito contra la BD, solo lectura
 ```
 
-### Responsabilidad de cada módulo
+### Responsabilidad de cada módulo — capa de infraestructura
 
 | Módulo | Función |
 |---|---|
@@ -85,9 +140,26 @@ rpa_0002/
 | `safety.py` | `enforce_mode_policy` bloquea `semiautomatico` y `produccion`; `BlockedActionAdapter` lanza excepción ante cualquier acción física; `NoOpActionAdapter` registra sin ejecutar |
 | `interaction_map.py` | Carga y valida `interaction_map_0002.json`: versión, coordinate_space, targets con coordenadas enteras, acciones con `enabled=false` obligatorio |
 | `input_csv.py` | Lee el CSV de entrada delimitado por `;`, normaliza texto (unicode NFC, mayúsculas, sin acentos), devuelve lista de `CsvRecord` |
-| `perception.py` | En 0002 devuelve siempre `S_BASELINE_PERCEPTION_NOT_IMPLEMENTED` con confianza 0 — la percepción GUI real se agrega en versiones posteriores |
+| `perception.py` | En 0002 devuelve siempre `S_BASELINE_PERCEPTION_NOT_IMPLEMENTED` con confianza 0 — pendiente de conectarse a `window_manager.py` (M1) |
 | `audit.py` | Crea por ejecución un directorio con `run_id` único, escribe `events.jsonl` y `resultado.csv`; imprime cada evento en consola |
 | `runner.py` | Orquesta la secuencia completa: cargar config → resolver rutas → verificar política → cargar mapa → auditar → leer CSV → percibir → iterar filas |
+
+### Responsabilidad de cada módulo — capa funcional M0–M5
+
+| Módulo | Función | Estado |
+|---|---|---|
+| `config_manager.py` (M0) | Carga y valida `assets/ventana1_00.json` (parámetros de ventana, interacción, calibración y OCR) | En desarrollo |
+| `window_manager.py` (M1) | Detección y maximización de la ventana X2Go/ERP mediante template matching real, con score de confianza real | Detección funcional; maximización (doble click) pendiente; no integrado a `perception.py` |
+| `menu_navigator.py` (M2) | Navegación del árbol de menú del ERP hasta la pantalla de edición de mercadería | Pendiente de implementación |
+| `screen_reader.py` (M3) | OCR y detección de campos sobre el viewport del ERP | Pendiente de implementación |
+| `data_entry.py` (M4) | Escritura de datos leídos del CSV de entrada, con demoras de resguardo de 2 segundos entre acciones | Pendiente de implementación |
+| `db_validator.py` (M5) | Validación de los datos escritos contra la base de datos, en modo exclusivamente de lectura | Pendiente de implementación |
+
+Flujo funcional objetivo de esta capa, una vez integrada:
+
+```
+M1 WindowManager → M2 MenuNavigator → M3 ScreenReader → M4 DataEntry → M5 DbValidator → AuditLogger
+```
 
 ---
 
@@ -108,7 +180,7 @@ palabras clave con score ponderado.
 | `SX_PANTALLA_NEGRA_X2GO` | Pantalla negra de X2Go (sesión remota perdida/congelada) |
 | `ERP_NO_ENCONTRADO` | No se detectó el anclaje visual del ERP en pantalla completa |
 
-Regla de transición (definida para versiones futuras):
+Regla de transición (definida para versiones futuras, a implementar en M2–M5):
 
 ```
 estado_origen → precondicion_visual → accion_atomica → estado_destino_esperado
@@ -124,7 +196,28 @@ en versiones posteriores bajo validación explícita.
 
 ---
 
-## Flujo de ejecución (versión 0002)
+## Manejo de errores
+
+Ver `AGENTS.md` → "Manejo de errores" para el criterio general. Resumen aplicado
+a la implementación actual:
+
+- **Falla puntual de una fila** (ej. `SX_PANTALLA_NEGRA_X2GO` momentáneo resuelto,
+  OCR ilegible en un campo puntual, dato de entrada inválido en esa fila): se
+  registra en `events.jsonl`, se omite la fila, la corrida continúa. La fila queda
+  reflejada con su estado de error en `resultado.csv`.
+- **Falla sistémica** (`ERP_NO_ENCONTRADO`, `SX_PANTALLA_NEGRA_X2GO` persistente,
+  configuración inválida): aborta toda la corrida (circuit breaker), sin reintentos
+  automáticos.
+- En la capa de infraestructura de la versión 0002 esta distinción todavía no
+  aplica en la práctica: como `perception.py` siempre devuelve confianza 0
+  (placeholder, sin GUI), cualquier fila simulada se registra como
+  `SIMULADO_BASE_0002_SIN_ACCION` sin distinguir aún entre los dos niveles de
+  falla. La distinción real se implementa recién cuando la capa M0–M5 (percepción
+  GUI real) quede integrada al pipeline de `runner.py`.
+
+---
+
+## Flujo de ejecución (capa de infraestructura, versión 0002)
 
 ```
 main() [actualizar_art_pro_rpa_0002.py]
@@ -150,6 +243,10 @@ main() [actualizar_art_pro_rpa_0002.py]
                     └── registrar SIMULADO_BASE_0002_SIN_ACCION
 ```
 
+Este es el flujo vigente hoy. El flujo funcional M1→M2→M3→M4→M5→AuditLogger
+(ver sección anterior) reemplazará al `BaselinePerceptionAdapter()` una vez
+integrado, sin alterar el resto de la orquestación de `runner.py`.
+
 Códigos de salida:
 
 | Código | Significado |
@@ -166,7 +263,8 @@ Códigos de salida:
 
 Archivo JSON que declara los targets (coordenadas relativas al viewport del ERP)
 y las acciones atómicas (mouse/teclado). En la versión 0002 ambas colecciones
-están vacías por diseño; se poblará en versiones futuras.
+están vacías por diseño; se poblará en versiones futuras a medida que M2–M5 lo
+requieran.
 
 ```json
 {
@@ -207,11 +305,15 @@ instalar_dependencias_0000.bat
 
 El script crea un entorno virtual `.venv` e instala los paquetes de
 `requirements.txt` (pyautogui, pillow, pytesseract, opencv-python, numpy, etc.).
+`requirements-cloud.txt` es un subconjunto mínimo (`opencv-python`,
+`pytesseract`) usado solo para evitar fallas de compilación de dependencias
+gráficas en el contenedor Linux headless donde trabaja Claude Code — no se usa
+para ejecución real del agente.
 
 ### Preparar el archivo de entrada
 
 Colocar el archivo `actualizar-art-pro.xlsx` (o `.csv`) en la carpeta
-`entrada/`. El CSV debe tener columnas `Codigo` y `Art.Pro.` separadas por `;`
+`entrada\`. El CSV debe tener columnas `Codigo` y `Art.Pro.` separadas por `;`
 con encoding `utf-8-sig`.
 
 ### Modos de ejecución disponibles
@@ -245,17 +347,17 @@ calibrar_coordenadas_0000.bat       rem Muestra coordenadas del cursor en tiempo
 ### Salidas generadas por cada ejecución
 
 ```
-logs/<run_id>/
+logs\<run_id>\
   events.jsonl     ← log estructurado de todos los eventos (timestamp, estado, detalle)
-output/<run_id>/
+salida\<run_id>\
   resultado.csv    ← una fila por artículo procesado (código, art_pro, resultado, detalle)
-evidence/<run_id>/
-  *.png            ← capturas de pantalla por estado (versiones 0001+ con GUI)
+evidencias\<run_id>\
+  *.png            ← capturas de pantalla por estado (versiones 0001+ y capa M0–M5 con GUI real)
 ```
 
 ---
 
-## Invariantes de seguridad (versión 0002)
+## Invariantes de seguridad (capa de infraestructura, versión 0002)
 
 - `allow_mouse_actions = false` — ningún click se ejecuta
 - `allow_keyboard_actions = false` — ninguna tecla se envía
@@ -264,3 +366,8 @@ evidence/<run_id>/
 - No se captura pantalla completa del escritorio
 - No hay fallback a globals de Python para eludir la política
 - Los modos `semiautomatico` y `produccion` lanzan `PolicyBlockedError` (exit 30)
+
+Estos invariantes rigen hoy exclusivamente el flujo orquestado por `runner.py`
+(capa de infraestructura). Extenderlos formalmente a la capa funcional M0–M5 es
+un requisito pendiente antes de integrar `window_manager.py` (M1) al pipeline —
+ver "Evolución por versiones" → Versión 0002 → capa funcional M0–M5.
